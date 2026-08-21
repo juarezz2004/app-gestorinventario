@@ -1,0 +1,157 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Editar producto</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+
+    <h1>
+        ✏️ Editar producto
+    </h1>
+
+
+    <p class="subtitle">
+        Modificá los datos del producto.
+    </p>
+
+
+    <div class="formulario">
+
+
+        <form
+            method="POST"
+            onsubmit="guardarPosicion()"
+        >
+
+
+            <label>
+                Nombre del producto
+            </label>
+
+
+            <input
+                type="text"
+                name="nombre"
+                value="{{ producto['nombre'] }}"
+                required
+            >
+
+
+            <br><br>
+
+
+            <label>
+                Categoría
+            </label>
+
+
+            <input
+                type="text"
+                name="categoria"
+                value="{{ producto['categoria'] }}"
+                required
+            >
+
+
+            <br><br>
+
+
+            <label>
+                Precio
+            </label>
+
+
+            <input
+                type="number"
+                name="precio"
+                value="{{ producto['precio'] }}"
+                min="0"
+                step="0.01"
+                required
+            >
+
+
+            <br><br>
+
+
+            <label>
+                Stock
+            </label>
+
+
+            <input
+                type="number"
+                name="stock"
+                value="{{ producto['stock'] }}"
+                min="0"
+                required
+            >
+
+
+            <br><br>
+
+
+            <button type="submit">
+                💾 Guardar cambios
+            </button>
+
+
+        </form>
+
+
+    </div>
+
+
+    <br>
+
+
+    <a
+        href="/"
+        class="editar"
+    >
+        ← Volver al inventario
+    </a>
+
+
+</div>
+
+
+<script>
+
+    function guardarPosicion() {
+
+        sessionStorage.setItem(
+            "scrollInventario",
+            window.scrollY
+        );
+
+    }
+
+</script>
+
+
+</body>
+
+</html>
+```

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Movimientos</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>📜 Historial de Movimientos</h1>
+        <p class="subtitle">Registro completo de entradas y salidas de stock</p>
+
+        <div style="margin-bottom: 20px;">
+            <a href="/" class="btn-secundario">⬅️ Volver al Inventario</a>
+        </div>
+
+        {% if movimientos %}
+            <div class="historial">
+                {% for mov in movimientos %}
+                    <div class="movimiento">
+                        <div class="movimiento-info">
+                            <div class="movimiento-icono">
+                                {% if mov['tipo'] == 'entrada' %}📥{% else %}📤{% endif %}
+                            </div>
+                            <div>
+                                <h3>{{ mov['nombre'] }}</h3>
+                                <p>{{ mov['fecha'] }}</p>
+                            </div>
+                        </div>
+                        <div class="movimiento-detalle">
+                            <span class="badge-tipo {{ mov['tipo'] }}">{{ mov['tipo'] }}</span>
+                            <strong>
+                                {% if mov['tipo'] == 'entrada' %}+{% else %}-{% endif %}{{ mov['cantidad'] }} u.
+                            </strong>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card">
+                <p style="color: #64748b; text-align: center;">No hay movimientos registrados aún.</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

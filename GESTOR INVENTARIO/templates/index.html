@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Inventarios</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>📦 Gestor de Inventario</h1>
+        <p class="subtitle">Panel de control y stock</p>
+
+        <div style="margin-bottom: 20px;">
+            <a href="/historial" class="btn-secundario">📜 Ver Historial de Movimientos</a>
+        </div>
+
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% if mensajes %}
+                <div class="mensajes">
+                    {% for categoria, mensaje in mensajes %}
+                        <div class="mensaje {{ categoria }}">{{ mensaje }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="dashboard">
+            <div class="card">
+                <h3>Total Productos</h3>
+                <p class="number">{{ total_productos }}</p>
+            </div>
+            <div class="card">
+                <h3>Unidades en Stock</h3>
+                <p class="number">{{ unidades_totales }}</p>
+            </div>
+            <div class="card">
+                <h3>Bajo Stock (≤ 5)</h3>
+                <p class="number">{{ productos_bajo_stock }}</p>
+            </div>
+        </div>
+
+        <form method="GET" action="/" class="busqueda" style="margin-bottom: 25px;">
+            <input type="text" name="busqueda" placeholder="Buscar por nombre..." value="{{ busqueda }}">
+            <select name="categoria">
+                <option value="">Todas las categorías</option>
+                {% for cat in categorias %}
+                    <option value="{{ cat['categoria'] }}" {% if cat['categoria'] == categoria_filtro %}selected{% endif %}>
+                        {{ cat['categoria'] }}
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit">🔍 Buscar</button>
+            {% if busqueda or categoria_filtro %}
+                <a href="/">Limpiar</a>
+            {% endif %}
+        </form>
+
+        <h2>Productos en Inventario</h2>
+        
+        {% if productos %}
+            <div class="productos">
+                {% for producto in productos %}
+                    <div class="producto">
+                        <h3>{{ producto['nombre'] }}</h3>
+                        <p><strong>Categoría:</strong> {{ producto['categoria'] }}</p>
+                        <p><strong>Precio:</strong> ${{ "%.2f"|format(producto['precio']) }}</p>
+                        <p><strong>Stock:</strong> {{ producto['stock'] }} u.</p>
+
+                        {% if producto['stock'] <= 5 %}
+                            <p><span class="stock-bajo">⚠️ ¡Stock Bajo!</span></p>
+                        {% endif %}
+
+                        <div class="stock-controles">
+                            <form action="/modificar_stock/{{ producto['id'] }}" method="POST">
+                                <input type="number" name="cantidad" value="1" min="1" required>
+                                <button type="submit" name="accion" value="sumar">➕ Entrada</button>
+                                <button type="submit" name="accion" value="restar">➖ Salida</button>
+                            </form>
+                        </div>
+
+                        <div class="acciones">
+                            <a href="/editar/{{ producto['id'] }}" class="editar">✏️ Editar</a>
+                            <button 
+                                type="button" 
+                                class="eliminar" 
+                                data-id="{{ producto['id'] }}"
+                                data-nombre="{{ producto['nombre'] }}"
+                                onclick="abrirModalDesdeBtn(this)"
+                            >
+                                🗑️ Eliminar
+                            </button>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card">
+                <p style="color: #64748b; text-align: center;">No se encontraron productos registrados.</p>
+            </div>
+        {% endif %}
+
+        <div class="formulario">
+            <h2>➕ Agregar Producto</h2>
+            <form action="/agregar" method="POST">
+                <div style="margin-bottom: 15px;">
+                    <label for="nombre">Nombre del Producto:</label>
+                    <input type="text" id="nombre" name="nombre" required>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label for="categoria">Categoría:</label>
+                    <input type="text" id="categoria" name="categoria" required>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label for="precio">Precio ($):</label>
+                    <input type="number" id="precio" name="precio" step="0.01" min="0" required>
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label for="stock">Stock Inicial:</label>
+                    <input type="number" id="stock" name="stock" min="0" required>
+                </div>
+                <button type="submit" style="width: 100%;">Guardar Producto</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN -->
+    <div id="modalEliminar" class="modal">
+        <div class="modal-contenido">
+            <div class="modal-icono">🗑️</div>
+            <h2>¿Eliminar Producto?</h2>
+            <p>Estás a punto de eliminar:</p>
+            <span id="nombreProducto"></span>
+            <p class="modal-advertencia">Esta acción no se puede deshacer.</p>
+            <div class="modal-acciones">
+                <button type="button" class="modal-cancelar" onclick="cerrarModal()">Cancelar</button>
+                <a id="btnConfirmarEliminar" href="#" class="modal-eliminar">Confirmar</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function abrirModalDesdeBtn(btn) {
+            const id = btn.getAttribute("data-id");
+            const nombre = btn.getAttribute("data-nombre");
+            
+            document.getElementById("nombreProducto").innerText = nombre;
+            document.getElementById("btnConfirmarEliminar").href = "/eliminar/" + id;
+            document.getElementById("modalEliminar").classList.add("mostrar");
+        }
+
+        function cerrarModal() {
+            document.getElementById("modalEliminar").classList.remove("mostrar");
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById("modalEliminar");
+            if (event.target === modal) {
+                cerrarModal();
+            }
+        };
+
+        // Persistir scroll
+        document.addEventListener("DOMContentLoaded", function() {
+            const pos = localStorage.getItem("scrollPos");
+            if (pos) window.scrollTo(0, pos);
+        });
+
+        window.addEventListener("beforeunload", function() {
+            localStorage.setItem("scrollPos", window.scrollY);
+        });
+
+        // Ocultar mensajes automáticamente
+        setTimeout(() => {
+            const msgs = document.querySelectorAll(".mensaje");
+            msgs.forEach(m => {
+                m.classList.add("ocultar");
+                setTimeout(() => m.remove(), 400);
+            });
+        }, 3500);
+    </script>
+</body>
+</html>
